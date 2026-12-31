@@ -1,0 +1,20 @@
+# 依赖与构建产物
+node_modules/
+dist/
+build/
+
+# 环境变量与密钥（绝不能提交）
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# 数据库与用户上传内容
+*.db
+*.db-wal
+*.db-shm
+uploads/
+
+# 编辑器与系统文件
+.vscode/
+.DS_Store
