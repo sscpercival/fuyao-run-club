@@ -1,5 +1,6 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import SiteLayout from "./SiteLayout";
+import PostShareButton from "./PostShareButton";
 import { readRememberedIdentity, rememberIdentity } from "./activities";
 import {
   createComment,
@@ -15,12 +16,24 @@ export default function PostDetailPage({ id }: { id: number }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const lightboxClose = useRef<HTMLButtonElement>(null);
 
   const [identity, setIdentity] = useState(() => readRememberedIdentity());
   const [commentBody, setCommentBody] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState("");
   const [commentError, setCommentError] = useState("");
+
+  useEffect(() => {
+    if (!lightboxOpen) return;
+    lightboxClose.current?.focus();
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setLightboxOpen(false);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [lightboxOpen]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -119,7 +132,24 @@ export default function PostDetailPage({ id }: { id: number }) {
           </div>
           <h1 className="mt-4 break-words font-serif text-3xl leading-tight tracking-[0.06em] sm:text-4xl">{post.title}</h1>
           <p className="mt-4 text-sm text-muted">作者：{post.authorName}</p>
+          <div className="mt-5 flex flex-wrap items-center gap-3">
+            <PostShareButton post={post} />
+          </div>
         </header>
+
+        {post.photoUrl && (
+          <figure className="mt-7">
+            <button
+              type="button"
+              onClick={() => setLightboxOpen(true)}
+              className="block w-full cursor-zoom-in border border-gold/40 p-0 text-left"
+              aria-label={`查看配图大图：${post.title}`}
+            >
+              <img src={post.photoUrl} alt={`${post.title} 配图`} className="max-h-[420px] w-full object-cover" />
+            </button>
+            <figcaption className="mt-2 text-xs text-muted">点击图片可查看大图</figcaption>
+          </figure>
+        )}
 
         <div className="mt-7 break-words whitespace-pre-line text-base leading-8">{post.body}</div>
 
@@ -213,6 +243,33 @@ export default function PostDetailPage({ id }: { id: number }) {
           </form>
         </section>
       </article>
+
+      {lightboxOpen && post.photoUrl && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-ink/85 p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-label="配图大图预览"
+          onMouseDown={(event) => {
+            if (event.target === event.currentTarget) setLightboxOpen(false);
+          }}
+        >
+          <button
+            ref={lightboxClose}
+            type="button"
+            onClick={() => setLightboxOpen(false)}
+            aria-label="关闭大图"
+            className="absolute right-4 top-4 flex size-11 items-center justify-center border border-paper/60 bg-paper text-xl leading-none text-ink"
+          >
+            ×
+          </button>
+          <img
+            src={post.photoUrl}
+            alt={`${post.title} 配图大图`}
+            className="max-h-[88vh] max-w-full border border-gold/50 bg-paper object-contain"
+          />
+        </div>
+      )}
     </SiteLayout>
   );
 }

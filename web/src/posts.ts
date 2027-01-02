@@ -1,10 +1,16 @@
 export type PostTag = "gear" | "training" | "race" | "newbie";
+export type PostSort = "latest" | "hot";
 
 export const postTags: { value: PostTag; label: string }[] = [
   { value: "gear", label: "装备" },
   { value: "training", label: "训练" },
   { value: "race", label: "赛事" },
   { value: "newbie", label: "新手问答" },
+];
+
+export const postSorts: { value: PostSort; label: string }[] = [
+  { value: "latest", label: "最新" },
+  { value: "hot", label: "热门" },
 ];
 
 export const postTagLabels: Record<PostTag, string> = {
@@ -26,6 +32,7 @@ export interface PostSummary {
   title: string;
   excerpt: string;
   tag: PostTag;
+  photoUrl: string | null;
   authorName: string;
   commentCount: number;
   createdAt: string;
@@ -44,6 +51,7 @@ export interface PostDetail {
   title: string;
   body: string;
   tag: PostTag;
+  photoUrl: string | null;
   authorName: string;
   commentCount: number;
   createdAt: string;
@@ -63,6 +71,7 @@ export interface PostCreateInput {
   title: string;
   body: string;
   tag: PostTag;
+  photoUrl?: string | null;
 }
 
 export interface CommentCreateInput {
@@ -105,11 +114,12 @@ async function requestPostsJson<T>(url: string, init?: RequestInit): Promise<T> 
 
 export function fetchPosts(
   tag: PostTag | "all",
+  sort: PostSort = "latest",
   page = 1,
   pageSize = 20,
   signal?: AbortSignal,
 ): Promise<PostListData> {
-  const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize) });
+  const params = new URLSearchParams({ page: String(page), pageSize: String(pageSize), sort });
   if (tag !== "all") params.set("tag", tag);
   return requestPostsJson<PostListData>(`/api/posts?${params.toString()}`, { signal });
 }

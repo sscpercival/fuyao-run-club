@@ -1,21 +1,29 @@
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import SiteLayout from "./SiteLayout";
 import { readRememberedIdentity, rememberIdentity } from "./activities";
+import { ACCEPTED_IMAGE_TYPES, uploadImage, validateImageFile, type UploadedImage } from "./checkin";
+import { thumbnailUrl } from "./me";
 import {
   createPost,
   fetchPosts,
   formatPostTime,
+  postSorts,
   postTagClasses,
   postTagLabels,
   postTags,
   type PostListData,
+  type PostSort,
   type PostTag,
 } from "./posts";
 
 type TagFilter = "all" | PostTag;
 
+const fileInputClass =
+  "mt-2 block min-h-11 w-full max-w-full min-w-0 cursor-pointer overflow-hidden border border-gold/45 bg-paper text-sm file:mr-3 file:min-h-10 file:border-0 file:border-r file:border-gold/45 file:bg-mountain/10 file:px-4 file:text-sm file:text-ink";
+
 export default function PostsPage() {
   const [tag, setTag] = useState<TagFilter>("all");
+  const [sort, setSort] = useState<PostSort>("latest");
   const [data, setData] = useState<PostListData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -26,15 +34,19 @@ export default function PostsPage() {
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [postTag, setPostTag] = useState<PostTag>("training");
+  const [uploadedPhoto, setUploadedPhoto] = useState<UploadedImage | null>(null);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [fileInputKey, setFileInputKey] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState("");
   const [formError, setFormError] = useState("");
+  const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
     setError("");
-    fetchPosts(tag, 1, 50, controller.signal)
+    fetchPosts(tag, sort, 1, 50, controller.signal)
       .then(setData)
       .catch((reason: unknown) => {
         if (reason instanceof DOMException && reason.name === "AbortError") return;
@@ -44,14 +56,60 @@ export default function PostsPage() {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [tag, reloadKey]);
+  }, [tag, sort, reloadKey]);
 
   const reload = useCallback(() => setReloadKey((value) => value + 1), []);
+
+  function toggleForm() {
+    setFormOpen((value) => !value);
+    setFormError("");
+    setMessage("");
+  }
+
+  function openFormFromEmpty() {
+    setFormOpen(true);
+    setFormError("");
+    setMessage("");
+    window.setTimeout(() => formRef.current?.scrollIntoView({ block: "start" }), 0);
+  }
+
+  async function handlePhotoChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0] ?? null;
+    setFormError("");
+    setMessage("");
+    if (!file) return;
+    const validation = validateImageFile(file);
+    if (validation) {
+      setFormError(validation);
+      event.target.value = "";
+      return;
+    }
+    setUploadingPhoto(true);
+    try {
+      // 复用 /api/uploads：服务端压缩、生成缩略图、剥离 EXIF/GPS。
+      const uploaded = await uploadImage(file, "photo");
+      setUploadedPhoto(uploaded);
+    } catch (reason: unknown) {
+      setFormError(reason instanceof Error ? reason.message : "图片上传失败，请稍后再试");
+      setFileInputKey((value) => value + 1);
+    } finally {
+      setUploadingPhoto(false);
+    }
+  }
+
+  function removePhoto() {
+    setUploadedPhoto(null);
+    setFileInputKey((value) => value + 1);
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setMessage("");
     setFormError("");
+    if (uploadingPhoto) {
+      setFormError("图片正在上传，请稍候再发布");
+      return;
+    }
     const nextIdentity = { name: identity.name.trim(), studentId: identity.studentId.trim() };
     const trimmedTitle = title.trim();
     const trimmedBody = body.trim();
@@ -74,14 +132,23 @@ export default function PostsPage() {
 
     setSubmitting(true);
     try {
-      const created = await createPost({ ...nextIdentity, title: trimmedTitle, body: trimmedBody, tag: postTag });
+      const created = await createPost({
+        ...nextIdentity,
+        title: trimmedTitle,
+        body: trimmedBody,
+        tag: postTag,
+        photoUrl: uploadedPhoto?.url,
+      });
       rememberIdentity(nextIdentity);
       setIdentity(nextIdentity);
       setTitle("");
       setBody("");
+      setUploadedPhoto(null);
+      setFileInputKey((value) => value + 1);
       setFormOpen(false);
       setTag("all");
-      setMessage(`发布成功：「${created.title}」已直接显示在跑友分享列表中。`);
+      setSort("latest");
+      setMessage(`发布成功：「${created.title}」${created.photoUrl ? "（含配图）" : ""}已直接显示在跑友分享列表中。`);
       reload();
     } catch (reason: unknown) {
       setFormError(reason instanceof Error ? reason.message : "发帖未能完成，请稍后再试");
@@ -104,11 +171,7 @@ export default function PostsPage() {
           <button
             type="button"
             aria-expanded={formOpen}
-            onClick={() => {
-              setFormOpen((value) => !value);
-              setFormError("");
-              setMessage("");
-            }}
+            onClick={toggleForm}
             className="min-h-11 shrink-0 bg-cinnabar px-6 text-sm text-paper transition-opacity hover:opacity-90"
           >
             {formOpen ? "收起发帖表单" : "我要发帖"}
@@ -116,9 +179,9 @@ export default function PostsPage() {
         </header>
 
         {formOpen && (
-          <form onSubmit={handleSubmit} noValidate className="mt-7 border border-gold/45 bg-paper p-5 sm:p-7">
+          <form ref={formRef} onSubmit={handleSubmit} noValidate className="mt-7 border border-gold/45 bg-paper p-5 sm:p-7">
             <h2 className="font-serif text-2xl tracking-[0.1em]">发布新帖</h2>
-            <p className="mt-2 text-xs leading-5 text-muted">提交后直接发布，无需审核；标题 2～80 字，正文 5～5000 字。</p>
+            <p className="mt-2 text-xs leading-5 text-muted">提交后直接发布，无需审核；标题 2～80 字，正文 5～5000 字，可附带一张配图。</p>
             {formError && (
               <p role="alert" className="mt-4 border border-cinnabar/35 bg-cinnabar/5 p-3 text-sm leading-6 text-cinnabar">{formError}</p>
             )}
@@ -199,12 +262,50 @@ export default function PostsPage() {
               />
               <p className="mt-1 text-right text-xs text-muted">{body.trim().length} / 5000</p>
             </div>
+            <div className="mt-5 min-w-0">
+              <label htmlFor="post-photo" className="text-sm">添加图片（选填）</label>
+              <input
+                key={fileInputKey}
+                id="post-photo"
+                name="photo"
+                type="file"
+                accept={ACCEPTED_IMAGE_TYPES.join(",")}
+                onChange={(event) => void handlePhotoChange(event)}
+                disabled={uploadingPhoto}
+                className={fileInputClass}
+              />
+              <p className="mt-2 text-xs leading-5 text-muted">
+                支持 JPG、PNG、WebP，单张不超过 5MB；上传后自动压缩、剥离 EXIF/GPS 并去除拍摄信息，随帖子一起发布。
+              </p>
+              {uploadingPhoto && (
+                <p role="status" className="mt-2 text-sm text-muted">正在上传图片…</p>
+              )}
+              {uploadedPhoto && (
+                <figure className="mt-3">
+                  <img
+                    src={uploadedPhoto.url}
+                    alt="帖子配图预览"
+                    className="h-40 w-full max-w-[260px] border border-gold/40 object-cover"
+                  />
+                  <figcaption className="mt-2 flex flex-wrap items-center gap-3">
+                    <span className="text-xs text-muted">图片已上传，将随帖子一起发布。</span>
+                    <button
+                      type="button"
+                      onClick={removePhoto}
+                      className="min-h-11 border border-cinnabar/45 px-3 text-xs text-cinnabar transition-colors hover:bg-cinnabar/5"
+                    >
+                      移除图片
+                    </button>
+                  </figcaption>
+                </figure>
+              )}
+            </div>
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || uploadingPhoto}
               className="mt-4 min-h-12 w-full bg-cinnabar px-6 text-sm text-paper transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
             >
-              {submitting ? "正在发布…" : "发布帖子"}
+              {uploadingPhoto ? "图片上传中…" : submitting ? "正在发布…" : "发布帖子"}
             </button>
           </form>
         )}
@@ -213,33 +314,52 @@ export default function PostsPage() {
           <p role="status" className="mt-6 border border-mountain/40 bg-mountain/10 p-3 text-sm leading-6">{message}</p>
         )}
 
-        <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-wrap gap-2" role="group" aria-label="按标签筛选帖子">
-            <button
-              type="button"
-              aria-pressed={tag === "all"}
-              onClick={() => setTag("all")}
-              className={`min-h-11 border px-4 text-sm transition-colors ${
-                tag === "all" ? "border-ink bg-ink text-paper" : "border-gold/40 bg-paper text-muted hover:border-cinnabar hover:text-cinnabar"
-              }`}
-            >
-              全部
-            </button>
-            {postTags.map((item) => (
+        <div className="mt-7 flex flex-col gap-4">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-wrap gap-2" role="group" aria-label="按标签筛选帖子">
+              <button
+                type="button"
+                aria-pressed={tag === "all"}
+                onClick={() => setTag("all")}
+                className={`min-h-11 border px-4 text-sm transition-colors ${
+                  tag === "all" ? "border-ink bg-ink text-paper" : "border-gold/40 bg-paper text-muted hover:border-cinnabar hover:text-cinnabar"
+                }`}
+              >
+                全部
+              </button>
+              {postTags.map((item) => (
+                <button
+                  key={item.value}
+                  type="button"
+                  aria-pressed={tag === item.value}
+                  onClick={() => setTag(item.value)}
+                  className={`min-h-11 border px-4 text-sm transition-colors ${
+                    tag === item.value ? "border-ink bg-ink text-paper" : "border-gold/40 bg-paper text-muted hover:border-cinnabar hover:text-cinnabar"
+                  }`}
+                >
+                  {item.label}
+                </button>
+              ))}
+            </div>
+            <p className="text-sm text-muted">{data ? `共 ${data.total} 篇分享` : "分享加载中"}</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2" role="group" aria-label="排序方式">
+            <span className="text-xs text-muted">排序</span>
+            {postSorts.map((item) => (
               <button
                 key={item.value}
                 type="button"
-                aria-pressed={tag === item.value}
-                onClick={() => setTag(item.value)}
+                aria-pressed={sort === item.value}
+                onClick={() => setSort(item.value)}
                 className={`min-h-11 border px-4 text-sm transition-colors ${
-                  tag === item.value ? "border-ink bg-ink text-paper" : "border-gold/40 bg-paper text-muted hover:border-cinnabar hover:text-cinnabar"
+                  sort === item.value ? "border-ink bg-ink text-paper" : "border-gold/40 bg-paper text-muted hover:border-cinnabar hover:text-cinnabar"
                 }`}
               >
                 {item.label}
               </button>
             ))}
+            <span className="text-xs text-muted">热门按评论数排序</span>
           </div>
-          <p className="text-sm text-muted">{data ? `共 ${data.total} 篇分享` : "分享加载中"}</p>
         </div>
 
         {error ? (
@@ -257,13 +377,34 @@ export default function PostsPage() {
           <p className="mt-12 text-sm text-muted" role="status">正在整理跑友分享…</p>
         ) : data && data.items.length === 0 ? (
           <div className="mt-10 border border-dashed border-gold/50 p-10 text-center">
-            <p className="font-serif text-xl">这里还没有分享</p>
+            <p className="font-serif text-xl">{tag === "all" ? "这里还没有分享" : "这个标签下还没有分享"}</p>
             <p className="mt-3 text-sm text-muted">写下第一篇训练记录或装备心得，让同学们少走一点弯路。</p>
+            <button
+              type="button"
+              onClick={openFormFromEmpty}
+              className="mt-5 inline-flex min-h-11 items-center justify-center bg-cinnabar px-6 text-sm text-paper transition-opacity hover:opacity-90"
+            >
+              发第一篇分享
+            </button>
           </div>
         ) : (
           <div className="mt-8 grid gap-5 md:grid-cols-2">
             {data?.items.map((post) => (
               <article key={post.id} className="group flex min-w-0 flex-col border border-gold/40 bg-paper p-6 transition-colors hover:border-cinnabar/60">
+                {post.photoUrl && (
+                  <a
+                    href={`/posts/${post.id}`}
+                    className="mb-4 block overflow-hidden border border-gold/30"
+                    aria-label={`查看帖子：${post.title}`}
+                  >
+                    <img
+                      src={thumbnailUrl(post.photoUrl)}
+                      alt={`${post.title} 配图`}
+                      loading="lazy"
+                      className="h-40 w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                    />
+                  </a>
+                )}
                 <div className="flex flex-wrap items-center gap-2">
                   <span className={`border px-2 py-0.5 text-xs ${postTagClasses[post.tag]}`}>{postTagLabels[post.tag]}</span>
                   <span className="text-xs text-muted">{formatPostTime(post.createdAt)}</span>

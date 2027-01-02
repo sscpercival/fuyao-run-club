@@ -48,7 +48,7 @@ export const postRoutes: FastifyPluginAsync<PostRoutesOptions> = async (app, opt
   app.get("/api/posts", async (request, reply) => {
     const parsed = postListQuerySchema.safeParse(request.query);
     if (!parsed.success) {
-      return reply.code(400).send(validationError("帖子查询参数不合法：tag 仅支持 gear / training / race / newbie", parsed.error.issues));
+      return reply.code(400).send(validationError("帖子查询参数不合法：tag 仅支持 gear / training / race / newbie，sort 仅支持 latest / hot", parsed.error.issues));
     }
     return reply.header("Cache-Control", "no-store").send({ ok: true, data: listPosts(db, parsed.data) });
   });
@@ -77,7 +77,7 @@ export const postRoutes: FastifyPluginAsync<PostRoutesOptions> = async (app, opt
     }
     const parsed = postCreateSchema.safeParse(request.body);
     if (!parsed.success) {
-      return reply.code(400).send(validationError("发帖内容不合法：标题 2～80 字、正文 5～5000 字、标签须为装备/训练/赛事/新手问答", parsed.error.issues));
+      return reply.code(400).send(validationError("发帖内容不合法：标题 2～80 字、正文 5～5000 字、标签须为装备/训练/赛事/新手问答，配图须为经本站上传的合法图片地址", parsed.error.issues));
     }
     try {
       return reply.code(201).send({ ok: true, data: createPost(db, parsed.data) });

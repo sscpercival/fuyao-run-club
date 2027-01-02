@@ -1,6 +1,7 @@
 import type Database from "better-sqlite3";
 import { z } from "zod";
 import { ensureMember, MemberConflictError } from "../members/index.js";
+import { uploadedPhotoUrlSchema } from "../uploads/index.js";
 
 export const postTagSchema = z.enum(["gear", "training", "race", "newbie"]);
 
@@ -10,6 +11,7 @@ export const postCreateSchema = z.object({
   title: z.string().trim().min(2, "标题至少 2 个字").max(80, "标题不能超过 80 个字"),
   body: z.string().trim().min(5, "正文至少 5 个字").max(5000, "正文不能超过 5000 个字"),
   tag: postTagSchema,
+  photoUrl: uploadedPhotoUrlSchema.nullable().optional(),
 });
 
 export const commentCreateSchema = z.object({
@@ -18,8 +20,11 @@ export const commentCreateSchema = z.object({
   body: z.string().trim().min(1, "评论不能为空").max(500, "评论不能超过 500 个字"),
 });
 
+const postSortSchema = z.enum(["latest", "hot"]);
+
 export const postListQuerySchema = z.object({
   tag: postTagSchema.optional(),
+  sort: postSortSchema.default("latest"),
   page: z.coerce.number().int().min(1).default(1),
   pageSize: z.coerce.number().int().min(1).max(100).default(20),
 });
@@ -29,6 +34,7 @@ export const postIdParamSchema = z.object({
 });
 
 export type PostTag = z.infer<typeof postTagSchema>;
+export type PostSort = z.infer<typeof postSortSchema>;
 export type PostCreateInput = z.infer<typeof postCreateSchema>;
 export type CommentCreateInput = z.infer<typeof commentCreateSchema>;
 
@@ -37,6 +43,7 @@ export interface PostSummary {
   title: string;
   excerpt: string;
   tag: PostTag;
+  photoUrl: string | null;
   authorName: string;
   commentCount: number;
   createdAt: string;
@@ -82,6 +89,7 @@ interface PostListRow {
   title: string;
   body: string;
   tag: PostTag;
+  photo_url: string | null;
   author_name: string;
   comment_count: number;
   created_at: string;
@@ -92,6 +100,7 @@ interface PostDetailRow {
   title: string;
   body: string;
   tag: PostTag;
+  photo_url: string | null;
   author_name: string;
   created_at: string;
 }
@@ -106,20 +115,25 @@ interface CommentRow {
 
 export function listPosts(
   db: Database.Database,
-  options: { tag?: PostTag; page: number; pageSize: number },
+  options: { tag?: PostTag; sort?: PostSort; page: number; pageSize: number },
 ): { items: PostSummary[]; total: number; page: number; pageSize: number } {
   const where = options.tag ? "WHERE p.status = 'published' AND p.tag = ?" : "WHERE p.status = 'published'";
   const params = options.tag ? [options.tag] : [];
+  // 热门排序按已发布评论数降序（不引入点赞/收藏），同评论数按发布时间倒序；排序片段为静态常量。
+  const orderBy =
+    options.sort === "hot"
+      ? "ORDER BY comment_count DESC, p.created_at DESC, p.id DESC"
+      : "ORDER BY p.created_at DESC, p.id DESC";
   const total = (db.prepare(`SELECT COUNT(*) AS count FROM posts p ${where}`).get(...params) as { count: number }).count;
   const rows = db
     .prepare(
-      `SELECT p.id, p.title, p.body, p.tag, m.name AS author_name,
+      `SELECT p.id, p.title, p.body, p.tag, p.photo_url, m.name AS author_name,
               (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id AND c.status = 'published') AS comment_count,
               p.created_at
        FROM posts p
        JOIN members m ON m.student_id = p.student_id
        ${where}
-       ORDER BY p.created_at DESC, p.id DESC
+       ${orderBy}
        LIMIT ? OFFSET ?`,
     )
     .all(...params, options.pageSize, (options.page - 1) * options.pageSize) as PostListRow[];
@@ -129,6 +143,7 @@ export function listPosts(
       title: row.title,
       excerpt: excerptOf(row.body),
       tag: row.tag,
+      photoUrl: row.photo_url ?? null,
       authorName: row.author_name,
       commentCount: row.comment_count,
       createdAt: normalizeTimestamp(row.created_at),
@@ -142,7 +157,7 @@ export function listPosts(
 export function getPost(db: Database.Database, id: number): PostDetail {
   const row = db
     .prepare(
-      `SELECT p.id, p.title, p.body, p.tag, m.name AS author_name, p.created_at
+      `SELECT p.id, p.title, p.body, p.tag, p.photo_url, m.name AS author_name, p.created_at
        FROM posts p
        JOIN members m ON m.student_id = p.student_id
        WHERE p.id = ? AND p.status = 'published'`,
@@ -172,6 +187,7 @@ export function getPost(db: Database.Database, id: number): PostDetail {
     title: row.title,
     body: row.body,
     tag: row.tag,
+    photoUrl: row.photo_url ?? null,
     authorName: row.author_name,
     commentCount: comments.length,
     createdAt: normalizeTimestamp(row.created_at),
@@ -190,15 +206,17 @@ export function createPost(db: Database.Database, input: PostCreateInput, now = 
       throw error;
     }
     const createdAt = now.toISOString();
+    const photoUrl = input.photoUrl ?? null;
     // 直接发布即可见，先发布后治理。
     const result = db
-      .prepare("INSERT INTO posts (student_id, title, body, tag, status, created_at) VALUES (?, ?, ?, ?, 'published', ?)")
-      .run(input.studentId, input.title, input.body, input.tag, createdAt);
+      .prepare("INSERT INTO posts (student_id, title, body, tag, photo_url, status, created_at) VALUES (?, ?, ?, ?, ?, 'published', ?)")
+      .run(input.studentId, input.title, input.body, input.tag, photoUrl, createdAt);
     return {
       id: Number(result.lastInsertRowid),
       title: input.title,
       body: input.body,
       tag: input.tag,
+      photoUrl,
       authorName: input.name,
       commentCount: 0,
       createdAt,

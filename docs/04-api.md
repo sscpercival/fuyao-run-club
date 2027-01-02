@@ -45,9 +45,9 @@
 | POST | `/api/runs` | 提交里程，**立即上榜** | `{ studentId, name, distanceKm, durationSec, runDate, photoUrl, activityId?, cadenceSpm?, heartRateBpm?, caloriesKcal?, note? }` |
 | GET | `/api/leaderboard` | 排行榜 | `period=week\|month\|all`, `limit=50` |
 | GET | `/api/members/:studentId` | 个人档案与提交记录（含凭证照片与核验状态） | — |
-| GET | `/api/posts` | 帖子列表（未删除即可见） | `tag`, `page`, `pageSize` |
+| GET | `/api/posts` | 帖子列表（未删除即可见） | `tag`, `sort=latest\|hot`（默认 `latest`，`hot` 按评论数降序）, `page`, `pageSize` |
 | GET | `/api/posts/:id` | 帖子详情与评论 | — |
-| POST | `/api/posts` | 发帖（直接发布） | `{ studentId, name, title, body, tag }` |
+| POST | `/api/posts` | 发帖（直接发布） | `{ studentId, name, title, body, tag, photoUrl? }` |
 | POST | `/api/posts/:id/comments` | 评论（直接发布） | `{ studentId, name, body }` |
 | GET | `/api/announcements` | 公告列表 | `page`, `pageSize` |
 | GET | `/api/photos` | 相册列表 | `activityId?` |
@@ -74,6 +74,8 @@
 **打卡规则**：按本地日期生成 `checkin_date`，同一学号同一天只能打卡一次；必须携带已上传的 `photoUrl`；可关联活动但不强制。
 
 **里程规则**：`distanceKm`、`durationSec`、`runDate`、`photoUrl` 必填，其余选填；服务端只做合法性校验（距离 > 0、用时 > 0、日期不晚于今天）并计算配速，**不做前置审核**，写入后 `status=published`、`verify_state=unverified`，立即进入排行榜。配速明显异常等可疑数据不拦截，由后台筛选与事后核验处理。
+
+**跑友分享规则**：`GET /api/posts` 与 `GET /api/posts/:id` 的条目均返回 `photoUrl`（`string | null`），帖子列表另返回 140 字 `excerpt` 摘要；`POST /api/posts` 的 `photoUrl` 为选填，须为经 `POST /api/uploads` 上传后返回的合法图片 URL（`/api/uploads/<uuid>.webp`），否则返回 `400 VALIDATION_ERROR`；不引入点赞/收藏字段，`sort=hot` 按已发布评论数降序、同评论数按发布时间倒序；帖子与评论仍为直接发布，由管理员事后删除（软删除）并写入审计日志。
 
 ## 4. 管理接口（需登录）
 

@@ -126,3 +126,103 @@ describe("跑友分享公开接口", () => {
     expect(missingDetail.statusCode).toBe(404);
   });
 });
+
+describe("R5.5a 帖子配图与热门排序", () => {
+  const PHOTO_URL = "/api/uploads/11111111-1111-1111-1111-111111111111.webp";
+
+  it("带 photoUrl 发帖成功并在列表与详情返回，不传时为 null", async () => {
+    const withPhoto = await app!.inject({
+      method: "POST",
+      url: "/api/posts",
+      payload: postPayload({ title: "带图装备分享", photoUrl: PHOTO_URL }),
+    });
+    expect(withPhoto.statusCode).toBe(201);
+    expect(withPhoto.json().data.photoUrl).toBe(PHOTO_URL);
+
+    const withoutPhoto = await app!.inject({
+      method: "POST",
+      url: "/api/posts",
+      payload: postPayload({ title: "纯文字训练记录" }),
+    });
+    expect(withoutPhoto.statusCode).toBe(201);
+    expect(withoutPhoto.json().data.photoUrl).toBeNull();
+
+    const list = await app!.inject({ method: "GET", url: "/api/posts" });
+    const items = list.json().data.items as { id: number; photoUrl: string | null }[];
+    expect(items.find((item) => item.id === withPhoto.json().data.id)?.photoUrl).toBe(PHOTO_URL);
+    expect(items.find((item) => item.id === withoutPhoto.json().data.id)?.photoUrl).toBeNull();
+
+    const detail = await app!.inject({ method: "GET", url: `/api/posts/${withPhoto.json().data.id}` });
+    expect(detail.statusCode).toBe(200);
+    expect(detail.json().data.photoUrl).toBe(PHOTO_URL);
+  });
+
+  it("非法 photoUrl 被拒且不写入帖子", async () => {
+    const invalidUrls = [
+      "https://example.com/photo.jpg",
+      "/api/uploads/not-a-uuid.jpg",
+      "/api/uploads/11111111-1111-1111-1111-111111111111_thumb.webp",
+      "/api/uploads/../../secret.webp",
+      "not-a-url",
+      "",
+    ];
+    for (const photoUrl of invalidUrls) {
+      const response = await app!.inject({
+        method: "POST",
+        url: "/api/posts",
+        payload: postPayload({ title: "非法配图测试", photoUrl }),
+      });
+      expect(response.statusCode).toBe(400);
+      expect(response.json().error.code).toBe("VALIDATION_ERROR");
+    }
+    const count = app!.db.prepare("SELECT COUNT(*) AS count FROM posts").get() as { count: number };
+    expect(count.count).toBe(0);
+  });
+
+  it("热门排序按已发布评论数降序，最新排序按时间倒序，支持标签组合并校验 sort 参数", async () => {
+    const postA = await app!.inject({ method: "POST", url: "/api/posts", payload: postPayload({ title: "A帖无评论", tag: "gear" }) });
+    const postB = await app!.inject({ method: "POST", url: "/api/posts", payload: postPayload({ title: "B帖两条评论", tag: "gear" }) });
+    const postC = await app!.inject({ method: "POST", url: "/api/posts", payload: postPayload({ title: "C帖一条评论", tag: "training" }) });
+    const idA = postA.json().data.id as number;
+    const idB = postB.json().data.id as number;
+    const idC = postC.json().data.id as number;
+
+    async function comment(postId: number, body: string) {
+      const response = await app!.inject({
+        method: "POST",
+        url: `/api/posts/${postId}/comments`,
+        payload: { studentId: "20240002", name: "李四", body },
+      });
+      expect(response.statusCode).toBe(201);
+      return response.json().data.id as number;
+    }
+    await comment(idB, "B 评论一");
+    const removedCommentId = await comment(idB, "B 评论二（稍后删除）");
+    await comment(idC, "C 评论一");
+
+    const latest = await app!.inject({ method: "GET", url: "/api/posts" });
+    expect((latest.json().data.items as { id: number }[]).map((item) => item.id)).toEqual([idC, idB, idA]);
+
+    const hot = await app!.inject({ method: "GET", url: "/api/posts?sort=hot" });
+    const hotItems = hot.json().data.items as { id: number; commentCount: number }[];
+    expect(hotItems.map((item) => item.id)).toEqual([idB, idC, idA]);
+    expect(hotItems.map((item) => item.commentCount)).toEqual([2, 1, 0]);
+
+    // 软删除的评论不计入热门排序
+    app!.db.prepare("UPDATE comments SET status = 'removed' WHERE id = ?").run(removedCommentId);
+    const hotAfterRemoval = await app!.inject({ method: "GET", url: "/api/posts?sort=hot" });
+    const afterItems = hotAfterRemoval.json().data.items as { id: number; commentCount: number }[];
+    expect(afterItems.map((item) => [item.id, item.commentCount])).toEqual([
+      [idC, 1],
+      [idB, 1],
+      [idA, 0],
+    ]);
+
+    const hotGear = await app!.inject({ method: "GET", url: "/api/posts?sort=hot&tag=gear" });
+    expect((hotGear.json().data.items as { id: number }[]).map((item) => item.id)).toEqual([idB, idA]);
+
+    const badSort = await app!.inject({ method: "GET", url: "/api/posts?sort=popular" });
+    expect(badSort.statusCode).toBe(400);
+    expect(badSort.json().error.code).toBe("VALIDATION_ERROR");
+  });
+});

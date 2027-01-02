@@ -104,6 +104,7 @@ CREATE TABLE IF NOT EXISTS posts (
   title        TEXT NOT NULL CHECK (length(trim(title)) BETWEEN 2 AND 80),
   body         TEXT NOT NULL CHECK (length(trim(body)) BETWEEN 5 AND 5000),
   tag          TEXT NOT NULL CHECK (tag IN ('gear','training','race','newbie')),
+  photo_url    TEXT,                      -- 选填配图（经 /api/uploads 上传的合法图片 URL；旧库由幂等迁移补列）
   status       TEXT NOT NULL DEFAULT 'published' CHECK (status IN ('published','removed')),
   removed_by   INTEGER REFERENCES admins(id),
   removed_at   TEXT,
