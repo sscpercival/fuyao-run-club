@@ -6,6 +6,7 @@ const config = loadConfig();
 const app = await buildApp({
   databasePath: config.DATABASE_PATH,
   production: config.NODE_ENV === "production",
+  uploadDir: config.UPLOAD_DIR,
 });
 
 if (config.ADMIN_USERNAME && config.ADMIN_PASSWORD) {

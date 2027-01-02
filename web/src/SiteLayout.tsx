@@ -15,6 +15,7 @@ const footerLinks = [
   { label: "相册", href: "/photos" },
   { label: "加入我们", href: "/join" },
   { label: "每日一句", href: "/poem" },
+  { label: "打卡与里程", href: "/checkin" },
   { label: "活动管理", href: "/admin/activities" },
   { label: "主题配色", href: "/admin/theme" },
 ] as const;

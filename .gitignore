@@ -19,3 +19,4 @@ uploads/
 # 编辑器与系统文件
 .vscode/
 .DS_Store
+.workbuddy/
