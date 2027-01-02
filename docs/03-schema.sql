@@ -156,6 +156,19 @@ CREATE TABLE IF NOT EXISTS audit_logs (
   created_at  TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
+-- 13. 主题配色设置（v0.3：后台可调全站主色，单行有效配置）
+CREATE TABLE IF NOT EXISTS theme_settings (
+  id           INTEGER PRIMARY KEY CHECK (id = 1),
+  preset       TEXT NOT NULL DEFAULT 'xuanzhi_daiqing',
+  ink          TEXT NOT NULL CHECK (ink GLOB '#[0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f]'),
+  paper        TEXT NOT NULL CHECK (paper GLOB '#[0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f]'),
+  mountain     TEXT NOT NULL CHECK (mountain GLOB '#[0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f]'),
+  cinnabar     TEXT NOT NULL CHECK (cinnabar GLOB '#[0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f]'),
+  gold         TEXT NOT NULL CHECK (gold GLOB '#[0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f][0-9A-Fa-f]'),
+  updated_by   INTEGER REFERENCES admins(id),
+  updated_at   TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 -- 索引
 CREATE INDEX IF NOT EXISTS idx_registrations_activity ON registrations(activity_id, status);
 CREATE INDEX IF NOT EXISTS idx_runs_status_date ON runs(status, run_date);

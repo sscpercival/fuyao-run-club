@@ -145,11 +145,12 @@ docker compose up --build
 - `docs/03-schema.sql` — 数据库建表 SQL
 - `docs/04-api.md` — REST 接口契约
 - `docs/05-decisions.md` — 架构决策记录（ADR）
+- `docs/06-poem-feature.md` — 「每日一句」诗词、配图与分享图规格
 
 影响数据表、接口或技术栈的改动，必须先更新 ADR 与对应规格文档，再修改代码。
 
 ## 开发状态
 
-- [x] v0.2 五份规格文档
+- [x] v0.2 五份规格文档 + v0.3 视觉约束、主题配色与每日一句规格
 - [x] R1：项目骨架、健康检查、建表脚本、测试、CI、Docker Compose
 - [ ] R2+：按用户确认的规划实现业务功能

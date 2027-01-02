@@ -5,6 +5,7 @@
 - 参数校验：所有入参经 Zod 校验；数据库全部使用参数化查询
 - 鉴权：除 `/api/admin/*`（登录接口除外）外均公开；管理接口需携带 `HttpOnly` Cookie 中的会话 token
 - v0.2：签到改为拍照打卡；里程提交即发布并立即上榜，事后核验/下线
+- v0.3：新增主题配色查询/设置与「每日一句」接口，详见 `06-poem-feature.md` 与 `02-pages.md`
 
 ## 1. 统一响应格式
 
@@ -50,6 +51,8 @@
 | POST | `/api/posts/:id/comments` | 评论（直接发布） | `{ studentId, name, body }` |
 | GET | `/api/announcements` | 公告列表 | `page`, `pageSize` |
 | GET | `/api/photos` | 相册列表 | `activityId?` |
+| GET | `/api/theme` | 获取当前生效主题配色（5 个色值 + 预设名） | — |
+| GET | `/api/poems/today` | 获取当日「每日一句」（诗句、作者、出处、配图 URL、分享文案） | `date?`（默认当天，供测试） |
 
 **排行榜响应示例**：
 
@@ -94,6 +97,7 @@
 | GET/POST/DELETE | `/api/admin/photos` | 相册管理 |
 | GET | `/api/admin/members` | 成员列表与累计数据 |
 | GET | `/api/admin/audit-logs` | 审计日志 |
+| GET/PATCH | `/api/admin/theme` | 读取 / 更新主题配色（含对比度校验，写审计日志） |
 
 **导出 CSV**：返回 `Content-Type: text/csv; charset=utf-8` 且带 UTF-8 BOM，避免 Excel 中文乱码。
 
