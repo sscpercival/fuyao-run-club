@@ -1,3 +1,6 @@
+import AdminActivitiesPage from "./AdminActivitiesPage";
+import ActivityDetailPage from "./ActivityDetailPage";
+import ActivitiesPage from "./ActivitiesPage";
 import Hero from "./Hero";
 import PoemCard from "./PoemCard";
 import PoemPage from "./PoemPage";
@@ -18,7 +21,8 @@ const footerLinks = [
   { label: "相册", href: "/photos" },
   { label: "加入我们", href: "/join" },
   { label: "每日一句", href: "/poem" },
-  { label: "管理后台", href: "/admin/theme" },
+  { label: "活动管理", href: "/admin/activities" },
+  { label: "主题配色", href: "/admin/theme" },
 ] as const;
 
 function Home() {
@@ -75,7 +79,12 @@ function Home() {
 
 export default function App() {
   if (typeof window === "undefined") return <Home />;
-  if (window.location.pathname === "/admin/theme") return <ThemeAdmin />;
-  if (window.location.pathname === "/poem") return <PoemPage />;
+  const pathname = window.location.pathname.replace(/\/+$/, "") || "/";
+  if (pathname === "/admin/theme") return <ThemeAdmin />;
+  if (pathname === "/admin/activities") return <AdminActivitiesPage />;
+  if (pathname === "/poem") return <PoemPage />;
+  if (pathname === "/activities") return <ActivitiesPage />;
+  const activityMatch = /^\/activities\/(\d+)$/.exec(pathname);
+  if (activityMatch) return <ActivityDetailPage id={Number(activityMatch[1])} />;
   return <Home />;
 }

@@ -5,6 +5,8 @@ import { migrateDatabase, openDatabase } from "./db/index.js";
 import { healthRoutes } from "./routes/health.js";
 import { poemRoutes } from "./routes/poems.js";
 import { themeRoutes } from "./routes/theme.js";
+import { activityRoutes } from "./routes/activities.js";
+import { adminActivityRoutes } from "./routes/admin-activities.js";
 
 export interface BuildAppOptions {
   databasePath?: string;
@@ -29,6 +31,8 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   await app.register(poemRoutes);
   await app.register(authRoutes, { db, production: options.production ?? false });
   await app.register(themeRoutes, { db });
+  await app.register(activityRoutes, { db });
+  await app.register(adminActivityRoutes, { db });
   app.addHook("onClose", async () => db.close());
   return app;
 }
