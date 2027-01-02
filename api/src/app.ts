@@ -3,6 +3,7 @@ import cookie from "@fastify/cookie";
 import { authRoutes } from "./auth/routes.js";
 import { migrateDatabase, openDatabase } from "./db/index.js";
 import { healthRoutes } from "./routes/health.js";
+import { poemRoutes } from "./routes/poems.js";
 import { themeRoutes } from "./routes/theme.js";
 
 export interface BuildAppOptions {
@@ -25,6 +26,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   app.decorate("db", db);
   await app.register(cookie);
   await app.register(healthRoutes);
+  await app.register(poemRoutes);
   await app.register(authRoutes, { db, production: options.production ?? false });
   await app.register(themeRoutes, { db });
   app.addHook("onClose", async () => db.close());

@@ -17,6 +17,7 @@ COPY api/package.json ./api/package.json
 RUN pnpm install --frozen-lockfile --prod
 COPY --from=build /app/api/dist ./api/dist
 COPY docs ./docs
+COPY api/data/poems.json ./api/data/poems.json
 RUN mkdir -p /app/data /app/uploads
 EXPOSE 3001
 CMD ["sh", "-c", "node api/dist/db/migrate.js && node api/dist/server.js"]

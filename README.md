@@ -2,15 +2,16 @@
 
 > 大鹏一日同风起，扶摇直上九万里
 
-面向怀化学院在校学生的跑团门户 + 活动与里程管理工具。当前进度为 **R1.5：视觉定调与后台可调主题配色**，已包含国风首页 Hero、主题管理、健康检查、测试与容器基础设施；活动报名、每日一句等业务功能尚未实现。
+面向怀化学院在校学生的跑团门户 + 活动与里程管理工具。当前进度为 **每日一句诗词功能**，已包含国风首页 Hero、后台主题配色、诗词卡片、独立诗词页与 Canvas 分享图；活动报名等业务功能尚未实现。
 
-## 技术选型（v0.3 / ADR-001~012）
+## 技术选型（v0.3 / ADR-001~013）
 
 - 前端：Vite + React + TypeScript + Tailwind CSS
 - 后端：Fastify + TypeScript + better-sqlite3 + Zod
 - 管理密码：argon2id 加盐哈希；会话令牌仅以 SHA-256 摘要入库
 - 数据库：SQLite（WAL 模式）；建表 SQL 唯一来源为 `docs/03-schema.sql`
 - 包管理：pnpm workspace，`web/` 与 `api/` 双包
+- 诗词分享：Canvas 2D + qrcode（前端合成，不占服务端存储）
 - 测试：Vitest；CI：GitHub Actions
 - 部署：先本地，后云服务器；Docker Compose + Nginx 已预留
 
@@ -42,6 +43,7 @@ Windows PowerShell 可用 `Copy-Item .env.example .env` 代替 `cp`。
 - 前端：<http://localhost:5173>
 - API 健康检查：<http://localhost:3001/api/health>
 - 主题管理：<http://localhost:5173/admin/theme>
+- 每日一句：<http://localhost:5173/poem>
 - 开发服务器启动时会自动按 `docs/03-schema.sql` 初始化 SQLite 数据库
 
 ## 主题配色
@@ -66,6 +68,19 @@ pnpm --filter @fuyao/api dev
 ```
 
 单独启动 API 时，仍需确保前端代理目标端口可用。
+
+## 每日一句
+
+- 词库：`api/data/poems.json`，收录 101 句公版唐诗、宋诗与宋词。
+- 选句：按 UTC+8 日期计算天数序号，`poems[dayIndex % poems.length]`，同一天全站一致，无定时任务、无数据库写入。
+- 接口：`GET /api/poems/today`；测试可用 `?date=YYYY-MM-DD` 指定日期。
+- 配图：12 张本地公版古画 WebP，来源与授权见 `web/public/poems/CREDITS.md`，运行时无外链图片。
+- 分享：首页卡片与 `/poem` 页均可生成 1080×1440 PNG，包含古画、诗句、出处、朱砂印章与首页二维码；支持下载、系统分享和复制链接。
+- 配色：分享图与页面共用 `GET /api/theme` 返回的五色。
+
+```bash
+curl "http://localhost:3001/api/poems/today?date=2027-01-02"
+```
 
 ## 环境变量
 
@@ -127,19 +142,28 @@ fuyao-run-club/
 │   │   ├── Hero.tsx         # 多层远山、云雾、大鹏羽翼与印章
 │   │   ├── ThemeAdmin.tsx   # 预设、五色微调、预览与对比度校验
 │   │   ├── ThemeContext.tsx
+│   │   ├── PoemCard.tsx      # 首页诗词卡片
+│   │   ├── PoemPage.tsx      # /poem 独立页
+│   │   ├── PoemShareButton.tsx
+│   │   ├── poem.ts           # 选句展示与 Canvas 分享图
 │   │   ├── App.test.tsx
+│   │   └── poem.test.ts
+│   ├── public/poems/         # 本地公版古画 WebP 与 CREDITS.md
 │   │   └── styles.css       # 国风主题变量
 │   └── nginx.conf
 ├── api/                     # Fastify + TS + SQLite + Zod
-│   └── src/
+│   ├── src/
 │       ├── app.ts
 │       ├── config.ts        # Zod 环境变量校验
 │       ├── admin.ts         # 首个管理员初始化
 │       ├── auth/            # 会话鉴权
 │       ├── db/              # 建表脚本与数据库测试
 │       ├── theme/           # 预设、对比度与主题存储
+│       ├── poems/           # 本地词库、日期锚点与分享文案
 │       ├── routes/health.ts
 │       ├── routes/theme.ts
+│       ├── routes/poems.ts
+│   ├── data/poems.json      # 随代码入库的公版词库
 │       └── server.ts
 ├── .github/workflows/ci.yml
 ├── .env.example
@@ -148,7 +172,7 @@ fuyao-run-club/
 └── Dockerfile.web
 ```
 
-运行时数据库位于 `api/data/`，上传文件位于 `api/uploads/`，均已被 Git 忽略。
+运行时数据库位于 `api/data/`，上传文件位于 `api/uploads/`，均已被 Git 忽略；`api/data/poems.json` 为随代码版本管理的静态词库。
 
 ## Docker Compose
 
@@ -177,5 +201,6 @@ docker compose up --build
 - [x] v0.2 五份规格文档 + v0.3 视觉约束、主题配色与每日一句规格
 - [x] R1：项目骨架、健康检查、建表脚本、测试、CI、Docker Compose
 - [x] R1.5：国风 Hero、后台主题配色、对比度校验、审计日志
+- [x] 每日一句：本地词库、确定性选句、公版古画、Canvas 分享图
 - [ ] R2+：按用户确认的规划实现活动报名等业务功能
 - [ ] 每日一句：规格已确定，本轮未实现

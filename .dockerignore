@@ -9,6 +9,8 @@ node_modules
 *.db
 *.db-wal
 *.db-shm
-api/data
+api/data/*.db
+api/data/*.db-wal
+api/data/*.db-shm
 api/uploads
 backups

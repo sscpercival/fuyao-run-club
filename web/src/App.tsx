@@ -1,4 +1,6 @@
 import Hero from "./Hero";
+import PoemCard from "./PoemCard";
+import PoemPage from "./PoemPage";
 import Seal from "./Seal";
 import ThemeAdmin from "./ThemeAdmin";
 
@@ -15,6 +17,7 @@ const footerLinks = [
   { label: "公告", href: "/news" },
   { label: "相册", href: "/photos" },
   { label: "加入我们", href: "/join" },
+  { label: "每日一句", href: "/poem" },
   { label: "管理后台", href: "/admin/theme" },
 ] as const;
 
@@ -47,6 +50,7 @@ function Home() {
           </div>
           <p className="mt-5 max-w-2xl text-sm leading-8 text-muted">从校园的清晨到河畔的晚风，跑步是一个人的节奏，也是一群人的约定。扶摇跑团欢迎每一位愿意迈出下一步的同学。</p>
         </section>
+        <PoemCard />
       </main>
 
       <footer className="border-t border-gold/25 py-8 text-sm text-muted">
@@ -70,5 +74,8 @@ function Home() {
 }
 
 export default function App() {
-  return typeof window !== "undefined" && window.location.pathname === "/admin/theme" ? <ThemeAdmin /> : <Home />;
+  if (typeof window === "undefined") return <Home />;
+  if (window.location.pathname === "/admin/theme") return <ThemeAdmin />;
+  if (window.location.pathname === "/poem") return <PoemPage />;
+  return <Home />;
 }
