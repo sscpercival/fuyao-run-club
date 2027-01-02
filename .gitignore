@@ -10,11 +10,12 @@ build/
 .env.*.local
 !.env.example
 
-# 数据库与用户上传内容
+# 数据库与用户上传内容（仅忽略运行时目录，不要误伤 api/src/uploads 源码）
 *.db
 *.db-wal
 *.db-shm
-uploads/
+/api/uploads/
+/api/data/
 
 # 编辑器与系统文件
 .vscode/
