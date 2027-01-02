@@ -14,13 +14,15 @@ const footerLinks = [
   { label: "公告", href: "/news" },
   { label: "相册", href: "/photos" },
   { label: "加入我们", href: "/join" },
-  { label: "每日一句", href: "/poem" },
-  { label: "打卡与里程", href: "/checkin" },
-  { label: "活动管理", href: "/admin/activities" },
-  { label: "主题配色", href: "/admin/theme" },
 ] as const;
 
+function isActivePath(pathname: string, href: string): boolean {
+  if (href === "/") return pathname === "/";
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
 export default function SiteLayout({ children }: { children: ReactNode }) {
+  const pathname = typeof window === "undefined" ? "" : (window.location.pathname.replace(/\/+$/, "") || "/");
   return (
     <div className="min-h-screen bg-paper text-ink">
       <header className="border-b border-gold/25 bg-paper">
@@ -37,8 +39,8 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
               <a
                 key={item.href}
                 href={item.href}
-                aria-current={item.href === "/activities" ? "page" : undefined}
-                className={`inline-flex min-h-11 items-center text-sm transition-colors hover:text-cinnabar ${item.href === "/activities" ? "text-cinnabar" : "text-muted"}`}
+                aria-current={isActivePath(pathname, item.href) ? "page" : undefined}
+                className={`inline-flex min-h-11 items-center text-sm transition-colors hover:text-cinnabar ${isActivePath(pathname, item.href) ? "text-cinnabar" : "text-muted"}`}
               >
                 {item.label}
               </a>
@@ -65,8 +67,8 @@ export default function SiteLayout({ children }: { children: ReactNode }) {
           <a
             key={item.href}
             href={item.href}
-            aria-current={item.href === "/activities" ? "page" : undefined}
-            className={`flex min-h-16 items-center justify-center text-xs hover:text-cinnabar ${item.href === "/activities" ? "text-cinnabar" : "text-muted"}`}
+            aria-current={isActivePath(pathname, item.href) ? "page" : undefined}
+            className={`flex min-h-16 items-center justify-center text-xs hover:text-cinnabar ${isActivePath(pathname, item.href) ? "text-cinnabar" : "text-muted"}`}
           >
             {item.label}
           </a>

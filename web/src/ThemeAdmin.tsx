@@ -21,7 +21,7 @@ const colorLabels: Record<ThemeKey, { name: string; hint: string }> = {
 
 type SessionState = "loading" | "anonymous" | "authenticated";
 
-export default function ThemeAdmin() {
+export default function ThemeAdmin({ embedded = false }: { embedded?: boolean } = {}) {
   const [session, setSession] = useState<SessionState>("loading");
   const [savedTheme, setSavedTheme] = useState<Theme>(defaultTheme);
   const [draft, setDraft] = useState<Theme>(defaultTheme);
@@ -112,41 +112,51 @@ export default function ThemeAdmin() {
   }
 
   if (session === "loading") {
+    if (embedded) {
+      return <p className="py-4 text-sm text-muted" role="status">正在读取主题配置…</p>;
+    }
     return <main className="mx-auto max-w-[1080px] px-5 py-20 text-sm text-muted">正在读取主题配置…</main>;
   }
 
   if (session === "anonymous") {
+    const loginForm = (
+      <form onSubmit={login} className="w-full max-w-sm border border-gold/40 bg-paper p-7">
+        <Seal className="h-14 w-11 text-base" />
+        <h2 className="mt-6 font-serif text-2xl tracking-[0.12em]">主题管理</h2>
+        <p className="mt-2 text-sm leading-6 text-muted">请使用跑团管理员账号登录。</p>
+        <label className="mt-7 block text-sm" htmlFor="username">账号</label>
+        <input id="username" autoComplete="username" required value={username} onChange={(event) => setUsername(event.target.value)} className="mt-2 min-h-11 w-full border border-ink/25 bg-transparent px-3 outline-none focus:border-cinnabar" />
+        <label className="mt-5 block text-sm" htmlFor="password">密码</label>
+        <input id="password" type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} className="mt-2 min-h-11 w-full border border-ink/25 bg-transparent px-3 outline-none focus:border-cinnabar" />
+        {message && <p role="alert" className="mt-4 text-sm text-cinnabar">{message}</p>}
+        <button type="submit" disabled={saving} className="mt-7 min-h-11 w-full bg-ink px-5 py-3 text-sm text-paper disabled:opacity-50">{saving ? "登录中…" : "登录"}</button>
+        {!embedded && <a href="/" className="mt-5 inline-flex min-h-11 items-center text-sm text-muted hover:text-cinnabar">返回首页</a>}
+      </form>
+    );
+    if (embedded) return <div className="text-ink">{loginForm}</div>;
     return (
       <main className="flex min-h-screen items-center justify-center bg-paper px-5 py-16 text-ink">
-        <form onSubmit={login} className="w-full max-w-sm border border-gold/40 bg-paper p-7">
-          <Seal className="h-14 w-11 text-base" />
-          <h1 className="mt-6 font-serif text-2xl tracking-[0.12em]">主题管理</h1>
-          <p className="mt-2 text-sm leading-6 text-muted">请使用跑团管理员账号登录。</p>
-          <label className="mt-7 block text-sm" htmlFor="username">账号</label>
-          <input id="username" autoComplete="username" required value={username} onChange={(event) => setUsername(event.target.value)} className="mt-2 min-h-11 w-full border border-ink/25 bg-transparent px-3 outline-none focus:border-cinnabar" />
-          <label className="mt-5 block text-sm" htmlFor="password">密码</label>
-          <input id="password" type="password" autoComplete="current-password" required value={password} onChange={(event) => setPassword(event.target.value)} className="mt-2 min-h-11 w-full border border-ink/25 bg-transparent px-3 outline-none focus:border-cinnabar" />
-          {message && <p role="alert" className="mt-4 text-sm text-cinnabar">{message}</p>}
-          <button type="submit" disabled={saving} className="mt-7 min-h-11 w-full bg-ink px-5 py-3 text-sm text-paper disabled:opacity-50">{saving ? "登录中…" : "登录"}</button>
-          <a href="/" className="mt-5 inline-flex min-h-11 items-center text-sm text-muted hover:text-cinnabar">返回首页</a>
-        </form>
+        {loginForm}
       </main>
     );
   }
 
-  return (
-    <main className="min-h-screen bg-paper px-4 py-10 text-ink md:px-6">
-      <div className="mx-auto max-w-[1240px]">
-        <header className="flex flex-wrap items-end justify-between gap-4 border-b border-gold/35 pb-6">
-          <div>
-            <p className="text-[11px] tracking-[0.28em] text-muted">FUYAO · 管理后台</p>
+  const panel = (
+    <div className={embedded ? "text-ink" : "mx-auto max-w-[1240px]"}>
+      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-gold/35 pb-6">
+        <div>
+          <p className="text-[11px] tracking-[0.28em] text-muted">FUYAO · 管理后台</p>
+          {embedded ? (
+            <h2 className="mt-3 font-serif text-2xl tracking-[0.1em]">主题配色</h2>
+          ) : (
             <h1 className="mt-3 font-serif text-3xl tracking-[0.1em]">主题配色</h1>
-            <p className="mt-2 text-sm text-muted">只调整颜色，不改变字体、版式与组件结构。保存后全站生效。</p>
-          </div>
-          <a href="/" className="inline-flex min-h-11 items-center border border-ink/25 px-5 text-sm hover:border-cinnabar hover:text-cinnabar">查看首页</a>
-        </header>
+          )}
+          <p className="mt-2 text-sm text-muted">只调整颜色，不改变字体、版式与组件结构。保存后全站生效。</p>
+        </div>
+        <a href="/" className="inline-flex min-h-11 items-center border border-ink/25 px-5 text-sm hover:border-cinnabar hover:text-cinnabar">查看首页</a>
+      </header>
 
-        <div className="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(320px,420px)_minmax(0,1fr)]">
+      <div className="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(320px,420px)_minmax(0,1fr)]">
           <form onSubmit={save} className="space-y-8">
             <section aria-labelledby="preset-title">
               <h2 id="preset-title" className="font-serif text-xl">国风预设</h2>
@@ -221,6 +231,8 @@ export default function ThemeAdmin() {
           </section>
         </div>
       </div>
-    </main>
   );
+
+  if (embedded) return <div className="bg-paper text-ink">{panel}</div>;
+  return <main className="min-h-screen bg-paper px-4 py-10 text-ink md:px-6">{panel}</main>;
 }

@@ -3,6 +3,8 @@ import ActivityDetailPage from "./ActivityDetailPage";
 import ActivitiesPage from "./ActivitiesPage";
 import CheckinPage from "./CheckinPage";
 import Hero from "./Hero";
+import LeaderboardPage from "./LeaderboardPage";
+import MePage from "./MePage";
 import PoemCard from "./PoemCard";
 import PoemPage from "./PoemPage";
 import Seal from "./Seal";
@@ -21,10 +23,12 @@ const footerLinks = [
   { label: "公告", href: "/news" },
   { label: "相册", href: "/photos" },
   { label: "加入我们", href: "/join" },
+] as const;
+
+const quickLinks = [
+  { label: "拍照打卡", href: "/checkin" },
   { label: "每日一句", href: "/poem" },
-  { label: "打卡与里程", href: "/checkin" },
-  { label: "活动管理", href: "/admin/activities" },
-  { label: "主题配色", href: "/admin/theme" },
+  { label: "我的档案", href: "/me" },
 ] as const;
 
 function Home() {
@@ -49,6 +53,20 @@ function Home() {
 
       <main>
         <Hero />
+        <section className="mx-auto max-w-[1080px] px-5 pt-10 md:px-6" aria-labelledby="quick-title">
+          <h2 id="quick-title" className="sr-only">快速入口</h2>
+          <nav aria-label="快速入口" className="grid grid-cols-3 gap-3">
+            {quickLinks.map((item) => (
+              <a
+                key={item.href}
+                href={item.href}
+                className="flex min-h-14 items-center justify-center border border-gold/40 bg-paper px-2 text-center text-sm text-ink transition-colors hover:border-cinnabar hover:text-cinnabar"
+              >
+                {item.label}
+              </a>
+            ))}
+          </nav>
+        </section>
         <section className="mx-auto max-w-[1080px] px-5 py-12 md:px-6" aria-labelledby="run-title">
           <div className="flex items-baseline gap-4">
             <h2 id="run-title" className="font-serif text-2xl tracking-[0.1em]">同行</h2>
@@ -86,6 +104,8 @@ export default function App() {
   if (pathname === "/admin/activities") return <AdminActivitiesPage />;
   if (pathname === "/poem") return <PoemPage />;
   if (pathname === "/checkin") return <CheckinPage />;
+  if (pathname === "/leaderboard") return <LeaderboardPage />;
+  if (pathname === "/me") return <MePage />;
   if (pathname === "/activities") return <ActivitiesPage />;
   const activityMatch = /^\/activities\/(\d+)$/.exec(pathname);
   if (activityMatch) return <ActivityDetailPage id={Number(activityMatch[1])} />;
