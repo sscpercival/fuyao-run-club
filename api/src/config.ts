@@ -6,6 +6,8 @@ const envSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(3001),
   DATABASE_PATH: z.string().min(1).default("./data/fuyao.db"),
   UPLOAD_DIR: z.string().min(1).default("./uploads"),
+  ADMIN_USERNAME: z.string().min(1).optional(),
+  ADMIN_PASSWORD: z.string().min(8).optional(),
 });
 
 export type AppConfig = z.infer<typeof envSchema>;

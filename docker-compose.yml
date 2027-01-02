@@ -8,6 +8,8 @@ services:
       NODE_ENV: production
       DATABASE_PATH: /app/data/fuyao.db
       UPLOAD_DIR: /app/uploads
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?请在 .env 中配置 ADMIN_PASSWORD}
     volumes:
       - api-data:/app/data
       - api-uploads:/app/uploads
