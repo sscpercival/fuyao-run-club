@@ -1,0 +1,8 @@
+packages:
+  - web
+  - api
+
+# 仅允许依赖运行必要的原生安装脚本。
+allowBuilds:
+  esbuild: true
+  better-sqlite3: true

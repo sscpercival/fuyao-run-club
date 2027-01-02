@@ -2,6 +2,7 @@
 node_modules/
 dist/
 build/
+*.tsbuildinfo
 
 # 环境变量与密钥（绝不能提交）
 .env

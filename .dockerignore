@@ -1,0 +1,14 @@
+node_modules
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+.git
+.env
+.env.*
+!.env.example
+*.db
+*.db-wal
+*.db-shm
+api/data
+api/uploads
+backups
