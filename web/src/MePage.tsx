@@ -364,8 +364,14 @@ export default function MePage() {
         </section>
 
         <details className="mt-8 border border-gold/40 p-5">
-          <summary className="min-h-11 cursor-pointer list-none text-sm text-muted hover:text-cinnabar">管理员入口（活动管理 · 主题配色）</summary>
+          <summary className="min-h-11 cursor-pointer list-none text-sm text-muted hover:text-cinnabar">管理员入口（管理后台 · 活动管理 · 主题配色）</summary>
           <div className="mt-4 flex flex-wrap gap-3">
+            <a
+              href="/admin"
+              className="inline-flex min-h-11 items-center border border-cinnabar/50 px-4 text-sm text-cinnabar transition-colors hover:bg-cinnabar/5"
+            >
+              管理后台（总览 · 核验 · 内容治理）
+            </a>
             <a
               href="/admin/activities"
               className="inline-flex min-h-11 items-center border border-gold/40 px-4 text-sm transition-colors hover:border-cinnabar hover:text-cinnabar"

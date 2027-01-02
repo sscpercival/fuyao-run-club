@@ -1,4 +1,5 @@
 import AdminActivitiesPage from "./AdminActivitiesPage";
+import AdminConsolePage from "./AdminConsolePage";
 import ActivityDetailPage from "./ActivityDetailPage";
 import ActivitiesPage from "./ActivitiesPage";
 import CheckinPage from "./CheckinPage";
@@ -7,6 +8,8 @@ import LeaderboardPage from "./LeaderboardPage";
 import MePage from "./MePage";
 import PoemCard from "./PoemCard";
 import PoemPage from "./PoemPage";
+import PostDetailPage from "./PostDetailPage";
+import PostsPage from "./PostsPage";
 import Seal from "./Seal";
 import ThemeAdmin from "./ThemeAdmin";
 
@@ -100,6 +103,7 @@ function Home() {
 export default function App() {
   if (typeof window === "undefined") return <Home />;
   const pathname = window.location.pathname.replace(/\/+$/, "") || "/";
+  if (pathname === "/admin") return <AdminConsolePage />;
   if (pathname === "/admin/theme") return <ThemeAdmin />;
   if (pathname === "/admin/activities") return <AdminActivitiesPage />;
   if (pathname === "/poem") return <PoemPage />;
@@ -107,6 +111,9 @@ export default function App() {
   if (pathname === "/leaderboard") return <LeaderboardPage />;
   if (pathname === "/me") return <MePage />;
   if (pathname === "/activities") return <ActivitiesPage />;
+  if (pathname === "/posts") return <PostsPage />;
+  const postMatch = /^\/posts\/(\d+)$/.exec(pathname);
+  if (postMatch) return <PostDetailPage id={Number(postMatch[1])} />;
   const activityMatch = /^\/activities\/(\d+)$/.exec(pathname);
   if (activityMatch) return <ActivityDetailPage id={Number(activityMatch[1])} />;
   return <Home />;

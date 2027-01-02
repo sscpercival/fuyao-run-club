@@ -13,6 +13,9 @@ import { checkinRoutes } from "./routes/checkins.js";
 import { runRoutes } from "./routes/runs.js";
 import { leaderboardRoutes } from "./routes/leaderboard.js";
 import { memberRoutes } from "./routes/members.js";
+import { postRoutes } from "./routes/posts.js";
+import { adminRecordRoutes } from "./routes/admin-records.js";
+import { adminModerationRoutes } from "./routes/admin-moderation.js";
 
 export interface BuildAppOptions {
   databasePath?: string;
@@ -45,6 +48,9 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   await app.register(runRoutes, { db });
   await app.register(leaderboardRoutes, { db });
   await app.register(memberRoutes, { db });
+  await app.register(postRoutes, { db });
+  await app.register(adminRecordRoutes, { db });
+  await app.register(adminModerationRoutes, { db });
   app.addHook("onClose", async () => db.close());
   return app;
 }
